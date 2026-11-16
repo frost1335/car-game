@@ -133,9 +133,9 @@ func _calculate_steering(delta: float) -> void:
 
 	var d := new_heading.dot(velocity.normalized())
 	if handbraking:
-		velocity = velocity.lerp(transformed_heading, grip)
+		velocity = velocity.lerp(new_heading * velocity.length(), grip)
 	elif d > 0:
-		velocity = velocity.lerp(transformed_heading, grip)
+		velocity = velocity.lerp(new_heading * velocity.length(), grip)
 	elif d < 0:
 		velocity = -new_heading * min(velocity.length(), max_reverse_speed)
 
