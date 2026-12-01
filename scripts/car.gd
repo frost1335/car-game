@@ -24,11 +24,15 @@ class_name Car
 @export var handbrake_traction: float = 0.04
 
 # - Obstacle impacts -
-@export var min_impact_speed: float = 100.0      # below this, no penalty (lets you nudge walls)
+@export var min_impact_speed: float = 100.0     # below this, no penalty (lets you nudge walls)
 @export var impact_speed_loss: float = 0.6      # fraction of speed scrubbed on a full head-on hit
 @export var push_scale: float = 0.8             # impulse applied to RigidBody2D props
 @export var wreck_impact_speed: float = 150.0   # at or above this -> destroyed
 @export var car_mass: float = 40.0              # much heavier than a cone
+
+# - Cornering -
+@export var cornering_efficiency: float = 0.7   # 1 = turning costs no speed, 0 = all scrubbed speed is lost
+@export var handbrake_efficiency: float = 0.1   # handbrake turns: sharp, but expensive
 
 # - Trail Scenes
 @export var trail: PackedScene
@@ -120,24 +124,28 @@ func _calculate_steering(delta: float) -> void:
 	front_wheel += velocity.rotated(steer_direction) * delta
 	var new_heading := rear_wheel.direction_to(front_wheel)
 	
+	var forward_dir := new_heading
+	var side_dir := new_heading.rotated(PI / 2)
+	
+	var speed_before := velocity.dot(forward_dir)
+	var forward := velocity.dot(forward_dir)
+	var sideways := velocity.dot(side_dir)
+	
 	var grip := traction_slow
-	if velocity.length() > traction_speed_threshold:
+	if speed_before > traction_speed_threshold:
 		grip = traction_fast
+	var efficiency := cornering_efficiency
 	if handbraking:
 		grip = handbrake_traction
-
-	var transformed_heading = Vector2((new_heading.x * (velocity.length() * 0.7)), (new_heading.y * (velocity.length() * 1.2)))
+		efficiency = handbrake_efficiency
+	sideways *= 1.0 - grip
 	
-	print(transformed_heading)
-	
+	var rebuilt := forward_dir * forward + side_dir * sideways
+	var kept_speed := lerpf(rebuilt.length(), speed_before, efficiency)
+	velocity = rebuilt.normalized() * kept_speed
 
-	var d := new_heading.dot(velocity.normalized())
-	if handbraking:
-		velocity = velocity.lerp(new_heading * velocity.length(), grip)
-	elif d > 0:
-		velocity = velocity.lerp(new_heading * velocity.length(), grip)
-	elif d < 0:
-		velocity = -new_heading * min(velocity.length(), max_reverse_speed)
+	if not handbraking and forward < 0:
+		velocity = velocity.limit_length(max_reverse_speed)
 
 	rotation = new_heading.angle()
 
@@ -184,8 +192,7 @@ func _update_visuals(delta: float) -> void:
 	$Visuals/WheelRR.frame = frame_index
 
 	slip = absf(velocity.dot(transform.y))
-	#var speed := velocity.length()
-	var skidding := slip > 120.0
+	var skidding := slip > 60.0
 	
 	if skidding:
 		if trail == null:

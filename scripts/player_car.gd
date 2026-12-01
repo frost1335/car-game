@@ -4,7 +4,7 @@ extends Car
 @export var braking: float = -450.0
 
 # --- Handbrake / drifting ---
-@export var handbrake_steering_mult: float = 1.6
+@export var handbrake_steering_mult: float = 2.2
 
 # --- Bust roll-out ---
 @export var bust_roll_time: float = 2.0    # seconds of slow rolling before full stop
