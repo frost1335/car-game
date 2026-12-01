@@ -31,8 +31,7 @@ class_name Car
 @export var car_mass: float = 40.0              # much heavier than a cone
 
 # - Cornering -
-@export var cornering_efficiency: float = 0.7   # 1 = turning costs no speed, 0 = all scrubbed speed is lost
-@export var handbrake_efficiency: float = 0.1   # handbrake turns: sharp, but expensive
+@export var cornering_loss: float = 0.5
 
 # - Trail Scenes
 @export var trail: PackedScene
@@ -123,32 +122,31 @@ func _calculate_steering(delta: float) -> void:
 	rear_wheel += velocity * delta
 	front_wheel += velocity.rotated(steer_direction) * delta
 	var new_heading := rear_wheel.direction_to(front_wheel)
-	
+
 	var forward_dir := new_heading
 	var side_dir := new_heading.rotated(PI / 2)
-	
-	var speed_before := velocity.dot(forward_dir)
+
+	var speed_before := velocity.length()
 	var forward := velocity.dot(forward_dir)
 	var sideways := velocity.dot(side_dir)
-	
+
 	var grip := traction_slow
 	if speed_before > traction_speed_threshold:
 		grip = traction_fast
-	var efficiency := cornering_efficiency
 	if handbraking:
 		grip = handbrake_traction
-		efficiency = handbrake_efficiency
+
+	var scrubbed := absf(sideways) * grip
 	sideways *= 1.0 - grip
-	
+
 	var rebuilt := forward_dir * forward + side_dir * sideways
-	var kept_speed := lerpf(rebuilt.length(), speed_before, efficiency)
+	var kept_speed := maxf(speed_before - scrubbed * cornering_loss, 0.0)
 	velocity = rebuilt.normalized() * kept_speed
 
 	if not handbraking and forward < 0:
 		velocity = velocity.limit_length(max_reverse_speed)
 
 	rotation = new_heading.angle()
-
 
 func _drive(_delta: float) -> void:
 	pass
