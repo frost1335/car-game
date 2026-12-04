@@ -118,25 +118,25 @@ func _become_wreck() -> void:
 		$Visuals/WreckSmoke.emitting = true
 
 func _handle_raycasts() -> void:
-	raycasts.resize(16) 
+	raycasts.resize(17) 
 	var space := get_world_2d().direct_space_state
 	
-	for i in 16:
+	for i in 17:
 		var debug_ray_start = global_position
-		var debug_ray_end = global_position + Vector2(0, 500).rotated(global_rotation - (PI / 15) * (i))
+		var debug_ray_end = global_position + Vector2(0, 500).rotated(global_rotation - (PI / 16) * (i))
 		var debug_ray_hit = false
 		
-		var query := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0, 500).rotated(global_rotation - (PI / 15) * (i)), 1)
+		var query := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0, 500).rotated(global_rotation - (PI / 16) * (i)), 1)
 		
 		query.exclude = [get_rid()]
 		var hit := space.intersect_ray(query)
 		
-		var distance_from_obj;
+		var distance_from_obj = - 1
 		
 		if hit:
 			debug_ray_end = hit.position
 			debug_ray_hit = true
-			distance_from_obj = ceil((global_position - hit.position).length() / 50)
+			distance_from_obj = (global_position - hit.position).length()
 		else:
 			debug_ray_hit = false
 		
